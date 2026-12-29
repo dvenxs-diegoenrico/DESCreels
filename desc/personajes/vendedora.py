@@ -3,16 +3,20 @@ Muñeca por piezas con articulaciones (vacíos). Esta pose: sentada en su escrit
 import math
 from mathutils import Vector, Matrix
 from .. import geo
-from ..mat import mat, ROSA, NEGRO, CREMA
+from ..mat import mat, tinta, ROSA, NEGRO, CREMA
 
 PIEL, PELO, MEZCLILLA = '#D19063', '#2C1714', '#2C2B3F'
 RX, RY, RZ = 0.27, 0.26, 0.285          # cabeza
 
 
+def _k(z):
+    zz = z / RZ
+    return (1 - 0.40 * (-zz) ** 1.35) if zz < 0 else 1.0
+
+
 def _cara(x, z, fuera=0.0):
-    k = 1 + 0.32 * min(0.0, z) / RZ
-    q = max(0.0, 1 - (x / (RX * k)) ** 2 - (z / RZ) ** 2)
-    return -RY * math.sqrt(q) - fuera
+    q = max(0.0, 1 - (x / (RX * _k(z))) ** 2 - (z / RZ) ** 2)
+    return -min(RY * math.sqrt(q), RY * 0.90) - fuera
 
 
 def construir(pos=(0, 0, 0), giro=0.0, escala=1.0, giro_cabeza=-0.55, ceja_alta=1.0, mirada=(-0.85, 0.05), parpado=0.25, blusa=ROSA):
@@ -59,13 +63,19 @@ def construir(pos=(0, 0, 0), giro=0.0, escala=1.0, giro_cabeza=-0.55, ceja_alta=
     for k in range(3):
         geo.esfera('boton', 0.014, pos=(0.0, -0.155 - 0.004 * (k == 1), 0.38 - k * 0.12), mat=M['blusa2'], padre=cadera, sub=2)
 
+    for pts in (((-0.17, -0.10, 0.36), (-0.10, -0.145, 0.30), (-0.06, -0.15, 0.22)), ((0.17, -0.10, 0.37), (0.11, -0.14, 0.31), (0.08, -0.15, 0.25)),
+                ((-0.13, -0.13, 0.10), (-0.05, -0.15, 0.06), (0.03, -0.15, 0.07)), ((0.15, -0.12, 0.13), (0.10, -0.145, 0.06))):
+        geo.tubo('pliegue', pts, [0.002] + [0.007] * (len(pts) - 2) + [0.002] if len(pts) > 2 else [0.006, 0.002], tinta(), lados=4, padre=cadera)
     # ---- cabeza -----------------------------------------------------------------------
     cab = geo.vacio('cabeza', (0, 0, 0.90), cadera, rot=(0.12, 0.10, giro_cabeza))
     P['cabeza'] = cab
 
     def craneo(c):
-        k = 1 + 0.32 * min(0.0, c.z) / RZ
-        return Vector((c.x * k, c.y * (1 + 0.1 * min(0.0, c.z) / RZ), c.z))
+        zz = c.z / RZ
+        x = c.x * _k(c.z) * (1 + 0.06 * math.exp(-((zz + 0.22) / 0.2) ** 2) * (c.y < 0))      # pómulos
+        y = max(c.y * (1 + 0.06 * min(0.0, zz)), -RY * 0.90)                                   # cara más plana
+        z = c.z * (1 + 0.10 * max(0.0, -zz - 0.45) * (c.y < 0))                                # mentón
+        return Vector((x, y, z))
     geo.esfera('craneo', 1, esc=(RX, RY, RZ), mat=M['cara'], padre=cab, sub=4, f=craneo)
 
     def pelo(c):
@@ -89,6 +99,10 @@ def construir(pos=(0, 0, 0), giro=0.0, escala=1.0, giro_cabeza=-0.55, ceja_alta=
     for pts in (((0.10, -0.17, 0.29), (0.20, -0.10, 0.25), (0.275, 0.0, 0.16)), ((-0.05, -0.19, 0.30), (-0.16, -0.13, 0.27), (-0.25, -0.03, 0.18)),
                 ((-0.06, 0.03, 0.50), (0.02, -0.02, 0.535), (0.11, 0.02, 0.50))):
         geo.tubo('brillo_pelo', pts, [0.004, 0.012, 0.004], M['mecha'], lados=5, padre=cab, pos=(0, -0.035, 0.035))
+    for i in range(9):                         # hebras dibujadas, de la raya hacia afuera
+        a0 = -1.1 + i * 0.3
+        pts = [(1.085 * RX * math.sin(a0) * math.cos(b), -1.095 * RY * math.cos(a0) * math.cos(b) * (0.5 if abs(a0) > 0.9 else 1) + 0.02, 1.10 * RZ * math.sin(b)) for b in (1.25, 1.0, 0.75, 0.52)]
+        geo.tubo('hebra', pts, [0.002, 0.006, 0.006, 0.002], tinta(), lados=4, padre=cab)
     # rizos sueltos y chongo despeinado
     def rizo(p0, largo, amp, fase, gr=0.024, n=6, dy=0.0):
         pts = [(p0[0] + amp * math.sin(fase + i * 1.5) + 0.01 * i * (1 if p0[0] > 0 else -1), p0[1] + dy * i, p0[2] - largo * i / (n - 1)) for i in range(n)]
@@ -109,17 +123,20 @@ def construir(pos=(0, 0, 0), giro=0.0, escala=1.0, giro_cabeza=-0.55, ceja_alta=
 
     P['ojos'] = []
     for s in (-1, 1):
-        ex, ez = s * 0.112, -0.035
+        ex, ez = s * 0.118, -0.04
         e = geo.vacio('ojo', (ex, _cara(ex, ez, -0.014), ez), cab, rot=(0, 0, s * 0.18))
-        geo.esfera('blanco', 1, esc=(0.080, 0.03, 0.078), mat=M['ojo'], padre=e, sub=3)
+        geo.esfera('blanco', 1, esc=(0.090, 0.03, 0.092), mat=M['ojo'], padre=e, sub=3)
         pup = geo.vacio('pupila', (mirada[0] * 0.030, -0.022, mirada[1] * 0.03 - 0.004), e)
-        geo.esfera('iris', 1, esc=(0.046, 0.014, 0.052), mat=M['iris'], padre=pup, sub=3)
-        geo.esfera('negro', 1, esc=(0.026, 0.012, 0.030), mat=M['tinta'], padre=pup, sub=2, pos=(0, -0.006, 0))
-        geo.esfera('brillo', 1, esc=(0.012, 0.006, 0.012), mat=M['luz'], padre=pup, sub=2, pos=(0.016, -0.014, 0.02))
-        zl = 0.088 - 0.075 * parpado
-        lid = geo.esfera('parpado', 1, esc=(0.088, 0.034, 0.05), mat=M['cara'], padre=e, sub=3, pos=(0, -0.004, zl))
-        geo.tubo('pestana', [(-0.088, -0.026, zl - 0.050), (0, -0.04, zl - 0.046), (0.07, -0.032, zl - 0.040), (s * 0.118, -0.018, zl - 0.012)],
-                 [0.005, 0.011, 0.010, 0.003], M['tinta'], lados=6, padre=e)
+        geo.esfera('iris', 1, esc=(0.054, 0.014, 0.062), mat=M['iris'], padre=pup, sub=3)
+        geo.esfera('negro', 1, esc=(0.030, 0.012, 0.035), mat=M['tinta'], padre=pup, sub=2, pos=(0, -0.006, 0))
+        geo.esfera('brillo', 1, esc=(0.016, 0.006, 0.016), mat=M['luz'], padre=pup, sub=2, pos=(0.02, -0.014, 0.026))
+        zl = 0.105 - 0.085 * parpado
+        lid = geo.esfera('parpado', 1, esc=(0.098, 0.034, 0.055), mat=M['cara'], padre=e, sub=3, pos=(0, -0.004, zl))
+        T = tinta()
+        geo.tubo('pestana', [(-0.098, -0.022, zl - 0.050), (-0.03, -0.042, zl - 0.050), (0.06, -0.036, zl - 0.046), (s * 0.125, -0.018, zl - 0.018), (s * 0.150, -0.008, zl + 0.012)],
+                 [0.006, 0.014, 0.014, 0.010, 0.002], T, lados=6, padre=e)
+        geo.tubo('pliegue_ojo', [(-0.07, -0.036, zl + 0.012), (0.0, -0.046, zl + 0.024), (0.075, -0.036, zl + 0.010)], [0.002, 0.005, 0.002], T, lados=5, padre=e)
+        geo.tubo('pestana_baja', [(-0.06, -0.018, -0.088), (0.0, -0.024, -0.098), (0.06, -0.018, -0.086)], [0.002, 0.005, 0.002], T, lados=5, padre=e)
         P['ojos'].append(dict(eje=e, pupila=pup, parpado=lid))
 
     def ceja(pts, gr):
@@ -129,9 +146,16 @@ def construir(pos=(0, 0, 0), giro=0.0, escala=1.0, giro_cabeza=-0.55, ceja_alta=
                   ceja(((0.035, 0.085), (0.125, 0.12), (0.20, 0.08)), [0.024, 0.021, 0.007])]
     geo.esfera('nariz', 1, esc=(0.036, 0.05, 0.042), pos=(0.0, _cara(0.0, -0.10, 0.015), -0.105), mat=M['cara'], padre=cab, sub=3)
     geo.tubo('nariz_linea', [(x, _cara(x, z, 0.05), z) for x, z in ((-0.03, -0.13), (-0.005, -0.145), (0.02, -0.135))], [0.003, 0.007, 0.003],
-             M['tinta'], lados=5, padre=cab)
+             tinta(), lados=5, padre=cab)
+    # línea de la nariz y rayitas en las mejillas: dibujo sobre el volumen
+    geo.tubo('nariz_puente', [(x, _cara(x, z, 0.012 + 0.03 * (i > 1)), z) for i, (x, z) in enumerate(((0.035, 0.03), (0.04, -0.04), (0.048, -0.10), (0.03, -0.135)))],
+             [0.002, 0.005, 0.006, 0.002], tinta(), lados=5, padre=cab)
     for s in (-1, 1):
-        geo.esfera('chapa', 1, esc=(0.055, 0.012, 0.04), pos=(s * 0.165, _cara(s * 0.165, -0.115, -0.004), -0.115), mat=M['chapa'], padre=cab, sub=3,
+        for j in range(3):
+            x0 = s * (0.150 + j * 0.022)
+            geo.tubo('raya_mejilla', [(x0, _cara(x0, -0.095, 0.006), -0.095), (x0 + 0.012, _cara(x0 + 0.012, -0.13, 0.006), -0.13)], [0.004, 0.002], tinta(), lados=4, padre=cab)
+    for s in (-1, 1):
+        geo.esfera('chapa', 1, esc=(0.062, 0.012, 0.045), pos=(s * 0.165, _cara(s * 0.165, -0.115, -0.004), -0.115), mat=M['chapa'], padre=cab, sub=3,
                    rot=(0, 0, s * 0.55))
     bx = -0.012
     P['boca'] = [geo.tubo('labio_a', [(bx + x, _cara(bx + x, z, 0.008), z) for x, z in ((-0.06, -0.198), (-0.02, -0.188), (0.03, -0.19), (0.06, -0.20))],

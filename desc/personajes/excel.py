@@ -5,7 +5,7 @@ import numpy as np
 from mathutils import Vector
 from PIL import Image, ImageDraw, ImageFilter
 from .. import geo
-from ..mat import mat, ROSA, NEGRO
+from ..mat import mat, tinta as tinta_3d, ROSA, NEGRO
 
 T = 3.2            # tamaño en el mundo de una repetición de la textura
 N = 26             # cuadros por repetición
@@ -150,6 +150,14 @@ def construir(carpeta_tex, pos=(0, 0, 0), giro=0.0, escala=1.0, parpado=0.5, mir
     for origen, g in (((0.95, -5, 0.3), 0.6), ((0.95, -5, 0.3), -0.6), ((-0.6, -5, 0.2), 0.3)):
         c = geo.hoja('cinta', 0.44, 0.11, cinta_m, nx=3, ny=1)
         geo.pegar_en(c, hombros[0], hombros[1], origen, (0, 1, 0), 0.04, g)
+    # rayitas de pluma junto a los dobleces: el dibujo encima del volumen
+    for (ob, arb_), puntos in ((torso, ((-0.8, 0.5), (0.2, -0.2), (0.9, 0.7), (-0.4, -0.8), (0.6, -0.5))), (hombros, ((0.5, 0.1), (-0.3, -0.1))),
+                               ((craneo, arb), ((-0.55, -0.35), (0.6, 0.55), (0.55, -0.3)))):
+        for (x, z) in puntos:
+            g = rnd.uniform(-1.0, 1.0)
+            for j in range(3):
+                h = geo.hoja('rayita', rnd.uniform(0.16, 0.26), 0.014, tinta_3d(), nx=1, ny=1)
+                geo.pegar_en(h, ob, arb_, (x + j * 0.05 * math.sin(g), -5, z + j * 0.05 * math.cos(g)), (0, 1, 0), 0.012, g + 1.57)
     return P
 
 

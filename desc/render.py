@@ -21,7 +21,8 @@ def nueva(ancho=1080, alto=1920, muestras=32, ambiente=0.22):
     vl = s.view_layers[0]
     vl.use_pass_z = True
     vl.use_pass_normal = True
-    for n in ('col', 'aux'):
+    vl.lightgroups.add(name='contra')
+    for n in ('col', 'aux', 'lin'):
         a = vl.aovs.add()
         a.name, a.type = n, 'COLOR'
     w = bpy.data.worlds.new('mundo')
@@ -76,14 +77,19 @@ def leer(ruta_exr):
     def c(n):
         return np.asarray(ch['ViewLayer.' + n].pixels, dtype=np.float32)
 
-    comb = np.stack([c('Combined.R'), c('Combined.G'), c('Combined.B')], -1)
+    comb = np.stack([c('Combined.R'), c('Combined.G'), c('Combined.B')], -1).mean(-1)
+    if 'ViewLayer.Combined_contra.R' in ch:
+        comb = comb - np.stack([c('Combined_contra.R'), c('Combined_contra.G'), c('Combined_contra.B')], -1).mean(-1)
     return dict(
-        luz=comb.mean(-1),
+        luz=comb,
         alfa=c('Combined.A'),
         col=np.stack([c('col.R'), c('col.G'), c('col.B')], -1),
         aux=np.stack([c('aux.R'), c('aux.G'), c('aux.B')], -1),
         normal=np.stack([c('Normal.X'), c('Normal.Y'), c('Normal.Z')], -1),
         z=c('Depth.Z'),
+        lin=np.stack([c('lin.R'), c('lin.G'), c('lin.B')], -1) if 'ViewLayer.lin.R' in ch else None,
+        contra=np.stack([c('Combined_contra.R'), c('Combined_contra.G'), c('Combined_contra.B')], -1).mean(-1)
+        if 'ViewLayer.Combined_contra.R' in ch else None,
     )
 
 
@@ -109,4 +115,12 @@ def luz_ventana(pos=(-7.0, -2.0, 6.5), mira=(-0.9, -3.0, 0.3), fuerza=4200, cono
         piezas.append(geo.caja('g', (an, 0.045, 0.01), (0, -al / 2 + al * j / fil, 0), padre=r))
     for o in piezas:
         o.visible_camera = False
+    return ob
+
+
+def contraluz(direccion=(-0.6, -0.5, -0.45), fuerza=4.0):
+    """Luz de contorno: llega desde atrás y solo dibuja un filo en los bordes. Va en su propio grupo de luz."""
+    ob = sol(direccion, fuerza, angulo=1.0)
+    ob.name = 'contra'
+    ob.lightgroup = 'contra'
     return ob

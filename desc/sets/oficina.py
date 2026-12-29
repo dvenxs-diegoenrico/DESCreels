@@ -40,7 +40,7 @@ def construir(carpeta_tex, fondo_y=2.3, pared='#EBB884'):
     rnd = random.Random(2)
     los = mat('loseta', tex=_loseta(carpeta_tex))
     geo.hoja('piso', 24, 24, los, nx=1, ny=1, pos=(0, 0, 0), uv=(0, 0, 10, 10))
-    geo.caja('pared', (30, 0.2, 14), (0, fondo_y + 0.1, 6.5), mat('pared', pared))
+    geo.caja('pared', (30, 0.2, 14), (0, fondo_y + 0.1, 6.5), mat('pared', pared)).visible_shadow = False
     geo.caja('zoclo', (30, 0.08, 0.3), (0, fondo_y - 0.03, 0.15), mat('zoclo', '#8A4A2C'))
     # manchas de yeso en la pared
     yeso = mat('yeso', '#DDA672', una_pieza=True)
@@ -84,6 +84,8 @@ def construir(carpeta_tex, fondo_y=2.3, pared='#EBB884'):
             else:                           # caja
                 a, h = rnd.uniform(0.36, 0.6), rnd.uniform(0.32, 0.56)
                 geo.caja('caja', (a, 0.42, h), (x + a / 2, ay - 0.05, z + 0.045 + h / 2), c, rot=(0, 0, rnd.uniform(-.15, .15)), bisel=0.012)
+                if i % 2:
+                    geo.caja('etiqueta', (a * 0.5, 0.01, h * 0.3), (x + a / 2, ay - 0.265, z + 0.045 + h * 0.55), colores[2], rot=(0, 0.05, 0))
                 x += a + rnd.uniform(0.04, 0.12)
             i += 1
     # maceta arriba del anaquel

@@ -31,8 +31,9 @@ else:
     render.camara((-0.6, -5.5, 3.2), (-1.0, 0, 3.3), lente=50)
 render.sol((0.42, 0.85, -0.50), fuerza=2.5)
 render.luz_ventana()
+render.contraluz()
 p = render.render(os.path.join(TMP, 'paso1.exr'))
-img = tinta.acabar(p, pose=0, calido=1.0, mancha=1.5, sombra=(0.58, 0.32, 0.46), luz_alta=0.38, luz_baja=0.19, pliegue=0.11, pleno=0.98)
+img = tinta.acabar(p, pose=0, pleno=0.98)
 nombre = 'paso1_excel_y_ana.png' if esc >= 1 and cam == 'todo' else 'prueba_%s.png' % cam
 tinta.guardar(img, os.path.join(SAL if esc >= 1 and cam == 'todo' else TMP, nombre))
 print('listo', nombre)

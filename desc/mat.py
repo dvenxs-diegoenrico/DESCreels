@@ -18,9 +18,10 @@ def rgb(h):
     return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
 
 
-def mat(nombre, color=CREMA, brillo=0.0, tex=None, tex_brillo=None, plano=0.0, una_pieza=False):
+def mat(nombre, color=CREMA, brillo=0.0, tex=None, tex_brillo=None, plano=0.0, una_pieza=False, tex_lin=None, linea=0.0):
     """color: hex. brillo: 0 a 1, la pieza 'se enciende' (celdas con error).
     tex: imagen para el color, por UV. plano=1 ignora la luz (ojos, pantallas).
+    tex_lin: imagen en grises con trazos dibujados que se entintan. linea=1: la pieza entera es un trazo de tinta.
     una_pieza: todas las piezas con este material comparten contorno (sin trazo entre ellas)."""
     m = bpy.data.materials.new(nombre)
     m.use_nodes = True
@@ -65,4 +66,23 @@ def mat(nombre, color=CREMA, brillo=0.0, tex=None, tex_brillo=None, plano=0.0, u
     aux = nt.nodes.new('ShaderNodeOutputAOV')
     aux.aov_name = 'aux'
     nt.links.new(comb.outputs[0], aux.inputs['Color'])
+    lin = nt.nodes.new('ShaderNodeOutputAOV')
+    lin.aov_name = 'lin'
+    if tex_lin:
+        il = nt.nodes.new('ShaderNodeTexImage')
+        il.image = bpy.data.images.load(tex_lin, check_existing=True)
+        il.image.colorspace_settings.name = 'Non-Color'
+        nt.links.new(il.outputs['Color'], lin.inputs['Color'])
+    else:
+        lin.inputs['Color'].default_value = (linea, linea, linea, 1)
     return m
+
+
+_tinta = {}
+
+
+def tinta():
+    """Material para trazos dibujados en 3D (pliegues, pestañas, rayas): se funden con el contorno."""
+    if 'm' not in _tinta or _tinta['m'].name not in bpy.data.materials:
+        _tinta['m'] = mat('tinta_3d', NEGRO, linea=1.0, una_pieza=True)
+    return _tinta['m']
