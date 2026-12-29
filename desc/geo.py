@@ -193,3 +193,82 @@ def toro(nombre, R, r, mat=None, pos=(0, 0, 0), rot=(0, 0, 0), padre=None, seg=2
             bm.faces.new((a[k], b[k], b[(k + 1) % lados], a[(k + 1) % lados]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return _obj(nombre, bm, mat, True, padre, pos=pos, rot=rot)
+
+
+# ---------------------------------------------------------------------------
+# Papel arrugado en bloques
+# ---------------------------------------------------------------------------
+from mathutils import kdtree
+from mathutils.bvhtree import BVHTree
+
+
+def arrugar(bm, celdas, pend, salto, rnd):
+    """Cada celda se vuelve un plano inclinado distinto: facetas grandes con dobleces duros."""
+    bm.normal_update()
+    vs = bm.verts[:]
+    sem = [rnd.choice(vs).co.copy() for _ in range(celdas)]
+    kd = kdtree.KDTree(celdas)
+    for i, s in enumerate(sem):
+        kd.insert(s, i)
+    kd.balance()
+    grad = [Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * pend for _ in sem]
+    off = [rnd.uniform(-salto, salto) for _ in sem]
+    for v in vs:
+        _, i, _ = kd.find(v.co)
+        v.co += v.normal * (grad[i].dot(v.co - sem[i]) + off[i])
+    bm.normal_update()
+
+
+def bloque(nombre, dims, mat=None, pos=(0, 0, 0), rot=(0, 0, 0), padre=None, caja=0.55, celdas=12,
+           pend=0.32, salto=0.03, semilla=0, sub=3, cono=0.0, T=3.2, f=None, piso=None):
+    """Bloque de papel arrugado. caja<1 lo hace más cuadrado. cono lo adelgaza hacia +Z.
+    Devuelve (objeto, árbol) para poder pegarle cosas encima."""
+    rnd = random.Random(semilla * 7 + 1)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
+    lisos = {}
+    for v in bm.verts:
+        q = Vector([math.copysign(abs(c) ** caja, c) for c in v.co])
+        k = 1 - cono * q.z
+        co = Vector((q.x * dims[0] / 2 * k, q.y * dims[1] / 2 * k, q.z * dims[2] / 2))
+        if f:
+            co = f(co)
+        v.co = co
+        lisos[v.index] = co.copy()
+    arrugar(bm, celdas, pend, salto * min(dims), rnd)
+    if piso is not None:
+        for v in bm.verts:
+            v.co.z = max(v.co.z, piso)
+    bm.normal_update()
+    uvl = bm.loops.layers.uv.new('uv')
+    ou, ov = rnd.random(), rnd.random()
+    for fc in bm.faces:
+        n = fc.normal
+        ax = max(range(3), key=lambda a: abs(n[a]))
+        for l in fc.loops:
+            c = lisos[l.vert.index]
+            u, w = ((c.x, c.z), (c.y, c.z), (c.x, c.y))[1 if ax == 0 else (0 if ax == 1 else 2)]
+            l[uvl].uv = (u / T + ou, w / T + ov)
+    arbol = BVHTree.FromBMesh(bm)
+    ob = _obj(nombre, bm, mat, False, padre, pos=pos, rot=rot)
+    return ob, arbol
+
+
+def miembro(nombre, p0, p1, grueso, mat=None, padre=None, **kw):
+    """Bloque de papel alargado entre dos puntos (brazos, piernas)."""
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    q = d.to_track_quat('Z', 'Y')
+    g = grueso if hasattr(grueso, '__len__') else (grueso, grueso * 0.9)
+    return bloque(nombre, (g[0], g[1], d.length + g[0] * 0.5), mat, pos=(p0 + p1) / 2, rot=q.to_euler(), padre=padre, **kw)
+
+
+def pegar_en(hijo, ob, arbol, origen, direccion, fuera=0.02, giro=0.0):
+    """Pega `hijo` (con su cara en +Z) sobre un bloque, lanzando un rayo en coordenadas del bloque."""
+    loc, n, _, _ = arbol.ray_cast(Vector(origen), Vector(direccion).normalized())
+    if loc is None:
+        loc, n, _, _ = arbol.find_nearest(Vector(origen))
+    hijo.parent = ob
+    hijo.location = loc + n * fuera
+    hijo.rotation_euler = (n.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(giro, 4, 'Z')).to_euler()
+    return loc, n

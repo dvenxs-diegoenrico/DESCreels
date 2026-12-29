@@ -1,142 +1,177 @@
-"""La vendedora: treinta y tantos, cabello recogido, celular en la mano, cejas que lo dicen todo.
-Muñeca por piezas con articulaciones (vacíos), para posarla en cada toma."""
+"""Ana, ventas: treinta y tantos, cabello recogido, celular en la mano, cejas que lo dicen todo.
+Muñeca por piezas con articulaciones (vacíos). Esta pose: sentada en su escritorio, al teléfono."""
 import math
-from mathutils import Vector
+from mathutils import Vector, Matrix
 from .. import geo
-from ..mat import mat, ROSA, NEGRO, NARANJA, CREMA
+from ..mat import mat, ROSA, NEGRO, CREMA
 
-PIEL, PELO, PANTALON = '#C8875A', '#1C1226', '#2B1747'
+PIEL, PELO, MEZCLILLA = '#D19063', '#2C1714', '#2C2B3F'
 RX, RY, RZ = 0.27, 0.26, 0.285          # cabeza
 
 
 def _cara(x, z, fuera=0.0):
-    k = 1 + 0.30 * min(0.0, z) / RZ
+    k = 1 + 0.32 * min(0.0, z) / RZ
     q = max(0.0, 1 - (x / (RX * k)) ** 2 - (z / RZ) ** 2)
     return -RY * math.sqrt(q) - fuera
 
 
-def construir(pos=(0, 0, 0), giro=0.0, ceja_alta=1.0, mirada=(0.9, 0.0), parpado=0.4, blusa=ROSA):
-    M = dict(piel=mat('v_piel', PIEL), cara=mat('v_cara', PIEL, una_pieza=True), pelo=mat('v_pelo', PELO), blusa=mat('v_blusa', blusa),
-             pantalon=mat('v_pantalon', PANTALON), zapato=mat('v_zapato', NARANJA), suela=mat('v_suela', CREMA),
-             ojo=mat('v_ojo', '#FFFDF5'), tinta=mat('v_tinta', NEGRO), rosa=mat('v_rosa', ROSA),
-             cel=mat('v_cel', '#15101C'), funda=mat('v_funda', NARANJA), labio=mat('v_labio', '#8E2F45'))
-    raiz = geo.vacio('vendedora', pos, rot=(0, 0, giro))
+def construir(pos=(0, 0, 0), giro=0.0, escala=1.0, giro_cabeza=-0.55, ceja_alta=1.0, mirada=(-0.85, 0.05), parpado=0.25, blusa=ROSA):
+    M = dict(piel=mat('a_piel', PIEL), cara=mat('a_cara', PIEL, una_pieza=True), pelo=mat('a_pelo', PELO, una_pieza=True),
+             mecha=mat('a_mecha', '#5A3024', una_pieza=True), blusa=mat('a_blusa', blusa), blusa2=mat('a_blusa_oscura', '#B80064'),
+             mezclilla=mat('a_mezclilla', MEZCLILLA), valenciana=mat('a_valenciana', '#4A4A66'), tenis=mat('a_tenis', '#F6F2EA'),
+             suela=mat('a_suela', '#E0D8C8'), ojo=mat('a_ojo', '#FFFDF5'), iris=mat('a_iris', '#5B2F1C'), tinta=mat('a_tinta', NEGRO),
+             luz=mat('a_luz', '#FFFFFF', plano=1.0), oro=mat('a_oro', '#F0B32A'), cel=mat('a_cel', '#2A3566'),
+             labio=mat('a_labio', '#B5475A', una_pieza=True), chapa=mat('a_chapa', '#DE7F62', una_pieza=True))
+    import bpy
+    raiz = geo.vacio('ana', pos, rot=(0, 0, giro))
+    raiz.scale = (escala,) * 3
+    bpy.context.view_layer.update()
     P = dict(raiz=raiz, mat=M)
+    W = lambda p: raiz.matrix_world @ Vector(p)
 
-    # ---- piernas: pantalón ancho, con quiebre en la rodilla -------------------
+    # ---- piernas sentadas ---------------------------------------------------------
     for s in (-1, 1):
-        def arr(t, a, s=s):
-            return 1 + 0.05 * math.sin(a * 3 + s) * math.sin(t * 9) + 0.06 * math.exp(-((t - 0.52) / 0.05) ** 2)
-        geo.tubo('pierna', [(s * 0.105, 0, 0.84), (s * 0.115, -0.015, 0.50), (s * 0.13, 0.01, 0.30), (s * 0.15, 0.0, 0.085)],
-                 [0.125, 0.112, 0.125, 0.165], M['pantalon'], lados=16, padre=raiz, arruga=arr, tapa=0.1)
-        geo.esfera('zapato', 1, esc=(0.088, 0.17, 0.062), pos=(s * 0.155, -0.075, 0.062), mat=M['zapato'], padre=raiz,
-                   rot=(0, 0, s * 0.22))
-        geo.caja('suela', (0.17, 0.33, 0.03), (s * 0.155, -0.075, 0.016), M['suela'], padre=raiz, rot=(0, 0, s * 0.22), bisel=0.012)
+        cad, rod, tob = (s * 0.12, 0.0, 0.60), (s * 0.15 + 0.03, -0.50, 0.615), (s * 0.13 + 0.10 * (s < 0), -0.46 - 0.10 * (s > 0), 0.13)
 
-    # ---- torso: blusa suelta, cadera a un lado --------------------------------
-    cadera = geo.vacio('cadera', (0, 0, 0.80), raiz, rot=(0, 0.06, 0))
+        def arr(t, a):
+            return 1 + 0.06 * math.sin(a * 3 + t * 13) * (0.3 + t)
+        geo.tubo('muslo', [cad, rod], [0.135, 0.112], M['mezclilla'], lados=12, padre=raiz, arruga=arr, tapa=0.6)
+        geo.tubo('espinilla', [rod, ((rod[0] + tob[0]) / 2, -0.50, 0.36), tob], [0.112, 0.098, 0.092], M['mezclilla'], lados=12, padre=raiz, arruga=arr)
+        geo.toro('valenciana', 0.092, 0.03, M['valenciana'], pos=(tob[0], tob[1], tob[2] + 0.03), padre=raiz, esc=(1, 1, 1.7), seg=14)
+        geo.tubo('tobillo', [(tob[0], tob[1], tob[2]), (tob[0], tob[1] - 0.01, 0.05)], 0.05, M['piel'], lados=8, padre=raiz)
+        pie = geo.vacio('pie', (tob[0], tob[1] - 0.06, 0), raiz, rot=(0, 0, s * 0.30 + 0.15))
+        geo.esfera('tenis', 1, esc=(0.095, 0.185, 0.075), pos=(0, -0.05, 0.085), mat=M['tenis'], padre=pie, sub=3)
+        geo.caja('suela', (0.185, 0.37, 0.04), (0, -0.05, 0.02), M['suela'], padre=pie, bisel=0.015)
+        for k in range(3):
+            geo.tubo('agujeta', [(-0.05, -0.10 - k * 0.045, 0.135 - k * 0.012), (0.05, -0.10 - k * 0.045, 0.135 - k * 0.012)], 0.008, M['suela'], lados=5, padre=pie)
+
+    # ---- torso ------------------------------------------------------------------------
+    cadera = geo.vacio('cadera', (0, 0.02, 0.62), raiz, rot=(-0.10, 0.03, 0))
 
     def arr_b(t, a):
-        return 1 + 0.035 * math.sin(a * 5 + t * 7) * (1 - t) + 0.05 * math.sin(a * 2 + 1.0) * (t < 0.2)
-    geo.tubo('blusa', [(0.02, 0, -0.10), (0.01, 0, 0.08), (0, -0.01, 0.27), (0, 0, 0.44), (0, 0.005, 0.53)],
-             [0.245, 0.185, 0.2, 0.215, 0.10], M['blusa'], lados=20, plano=0.74, padre=cadera, arruga=arr_b, tapa=0.3)
-    geo.tubo('cuello', [(0, 0.005, 0.50), (0, 0, 0.66)], [0.062, 0.058], M['piel'], lados=12, padre=cadera)
-    # gafete
-    geo.tubo('cordon', [(-0.07, -0.09, 0.52), (-0.03, -0.165, 0.36), (0.0, -0.17, 0.26), (0.03, -0.165, 0.36), (0.07, -0.09, 0.52)],
-             0.008, M['suela'], lados=6, padre=cadera)
-    geo.caja('gafete', (0.085, 0.012, 0.115), (0.0, -0.172, 0.20), M['suela'], padre=cadera, rot=(0.05, 0, 0.12), bisel=0.005)
-    geo.caja('gafete_franja', (0.087, 0.014, 0.03), (0.004, -0.173, 0.235), M['funda'], padre=cadera, rot=(0.05, 0, 0.12))
+        return 1 + 0.04 * math.sin(a * 5 + t * 8) * (1 - t)
+    geo.tubo('blusa', [(0, 0, -0.08), (0, 0, 0.12), (0, -0.01, 0.30), (0, 0, 0.45), (0, 0.005, 0.53)],
+             [0.215, 0.185, 0.20, 0.215, 0.10], M['blusa'], lados=20, plano=0.74, padre=cadera, arruga=arr_b, tapa=0.3)
+    geo.tubo('cuello', [(0, 0.005, 0.50), (0, 0, 0.67)], [0.062, 0.058], M['piel'], lados=12, padre=cadera)
+    for s in (-1, 1):
+        geo.caja('solapa', (0.13, 0.03, 0.10), (s * 0.075, -0.06, 0.535), M['blusa'], padre=cadera, rot=(0.55, s * 0.45, s * -0.5), bisel=0.012)
+    geo.tubo('aletilla', [(0.0, -0.118, 0.47), (0.0, -0.152, 0.28), (0.0, -0.148, 0.05)], 0.011, M['blusa2'], lados=5, padre=cadera)
+    for k in range(3):
+        geo.esfera('boton', 0.014, pos=(0.0, -0.155 - 0.004 * (k == 1), 0.38 - k * 0.12), mat=M['blusa2'], padre=cadera, sub=2)
 
-    # ---- cabeza ---------------------------------------------------------------
-    cab = geo.vacio('cabeza', (0, 0, 0.90), cadera)       # el centro del cráneo
+    # ---- cabeza -----------------------------------------------------------------------
+    cab = geo.vacio('cabeza', (0, 0, 0.90), cadera, rot=(0.12, 0.10, giro_cabeza))
     P['cabeza'] = cab
 
     def craneo(c):
-        k = 1 + 0.30 * min(0.0, c.z) / RZ
+        k = 1 + 0.32 * min(0.0, c.z) / RZ
         return Vector((c.x * k, c.y * (1 + 0.1 * min(0.0, c.z) / RZ), c.z))
     geo.esfera('craneo', 1, esc=(RX, RY, RZ), mat=M['cara'], padre=cab, sub=4, f=craneo)
 
     def pelo(c):
-        raya = 0.235 + 0.25 * c.x             # raya de lado: la frente se asoma más de un lado
-        if (c.y < 0.03 and c.z < raya) or (c.z < 0.0 and c.y < 0.16):
+        raya = 0.215 + 0.22 * c.x
+        if (c.y < 0.03 and c.z < raya) or (c.z < 0.0 and c.y < 0.15):
             return c * 0.84
         return c
-    geo.esfera('pelo', 1, esc=(RX * 1.06, RY * 1.07, RZ * 1.08), mat=M['pelo'], padre=cab, sub=4, f=pelo)
-    geo.esfera('chongo', 0.135, esc=(1.05, 1, 0.9), pos=(0.03, 0.10, 0.345), mat=M['pelo'], padre=cab, sub=3)
-    geo.toro('liga', 0.085, 0.022, M['rosa'], pos=(0.025, 0.085, 0.27), rot=(0.3, 0.05, 0), padre=cab)
-    for i, (a, b, c) in enumerate((((0.0, 0.1, 0.44), (0.07, 0.1, 0.52), (0.15, 0.12, 0.50)),
-                                   ((-0.02, 0.12, 0.44), (-0.08, 0.15, 0.50), (-0.12, 0.2, 0.46)))):
-        geo.tubo('mechon', [a, b, c], [0.022, 0.016, 0.004], M['pelo'], lados=6, padre=cab)
+    geo.esfera('pelo', 1, esc=(RX * 1.07, RY * 1.08, RZ * 1.09), mat=M['pelo'], padre=cab, sub=4, f=pelo)
+    # volumen: mechones gordos que rompen la silueta
+    for (x, y, z, r) in ((0.26, 0.05, 0.12, 0.11),
+                         (-0.27, 0.06, 0.10, 0.11), (0.0, 0.2, 0.2, 0.17), (0.2, 0.2, 0.0, 0.14), (-0.2, 0.2, 0.0, 0.14), (0.0, 0.27, -0.1, 0.15)):
+        geo.esfera('mechon_g', r, pos=(x, y, z), mat=M['pelo'], padre=cab, sub=3, esc=(1, 1, 0.85))
+    for (x, y, z, r) in ((0.02, 0.13, 0.385, 0.16),):   # chongo
+        geo.esfera('chongo', r, pos=(x, y, z), mat=M['pelo'], padre=cab, sub=3)
+    sueltos = (((0.24, -0.11, 0.12), (0.30, -0.15, -0.02), (0.265, -0.14, -0.16), (0.29, -0.11, -0.25)),
+               ((-0.25, -0.10, 0.10), (-0.31, -0.13, -0.03), (-0.27, -0.12, -0.17)),
+               ((0.05, 0.1, 0.52), (0.13, 0.1, 0.60), (0.21, 0.13, 0.57)), ((-0.03, 0.15, 0.50), (-0.12, 0.2, 0.56), (-0.17, 0.25, 0.50)),
+               ((-0.06, -0.20, 0.24), (-0.14, -0.245, 0.17), (-0.17, -0.235, 0.08)))
+    for pts in sueltos:
+        geo.tubo('mechon', pts, [0.026] + [0.02] * (len(pts) - 2) + [0.005], M['pelo'], lados=6, padre=cab)
+    for pts in (((0.10, -0.17, 0.29), (0.20, -0.10, 0.25), (0.275, 0.0, 0.16)), ((-0.05, -0.19, 0.30), (-0.16, -0.13, 0.27), (-0.25, -0.03, 0.18)),
+                ((-0.06, 0.03, 0.50), (0.02, -0.02, 0.535), (0.11, 0.02, 0.50))):
+        geo.tubo('brillo_pelo', pts, [0.004, 0.012, 0.004], M['mecha'], lados=5, padre=cab, pos=(0, -0.035, 0.035))
     for s in (-1, 1):
-        geo.esfera('oreja', 1, esc=(0.035, 0.045, 0.065), pos=(s * 0.262, 0.03, -0.02), mat=M['piel'], padre=cab, sub=2)
-        geo.toro('arete', 0.042, 0.010, M['rosa'], pos=(s * 0.275, 0.03, -0.115), rot=(math.pi / 2, 0, math.pi / 2), padre=cab, seg=14, lados=6)
+        geo.esfera('oreja', 1, esc=(0.035, 0.045, 0.065), pos=(s * 0.262, 0.03, -0.03), mat=M['piel'], padre=cab, sub=2)
+        geo.toro('arete', 0.045, 0.011, M['oro'], pos=(s * 0.275, 0.02, -0.14), rot=(math.pi / 2, 0, math.pi / 2 + 0.3), padre=cab, seg=16, lados=6)
 
     P['ojos'] = []
     for s in (-1, 1):
-        ex, ez = s * 0.108, -0.03
-        e = geo.vacio('ojo', (ex, _cara(ex, ez, -0.012), ez), cab)
-        geo.esfera('blanco', 1, esc=(0.078, 0.03, 0.088), mat=M['ojo'], padre=e, sub=3)
-        pup = geo.esfera('pupila', 1, esc=(0.040, 0.014, 0.046), mat=M['tinta'], padre=e, sub=2,
-                         pos=(mirada[0] * 0.036, -0.022, mirada[1] * 0.03 - 0.008))
-        zl = 0.085 - 0.07 * parpado
-        lid = geo.esfera('parpado', 1, esc=(0.086, 0.034, 0.055), mat=M['cara'], padre=e, sub=3, pos=(0, -0.004, zl))
-        geo.tubo('pestana', [(-0.085, -0.028, zl - 0.045), (0, -0.04, zl - 0.052), (0.085, -0.028, zl - 0.042), (0.112, -0.02, zl - 0.015)],
-                 [0.004, 0.009, 0.009, 0.003], M['tinta'], lados=6, padre=e)
+        ex, ez = s * 0.112, -0.035
+        e = geo.vacio('ojo', (ex, _cara(ex, ez, -0.014), ez), cab, rot=(0, 0, s * 0.18))
+        geo.esfera('blanco', 1, esc=(0.080, 0.03, 0.078), mat=M['ojo'], padre=e, sub=3)
+        pup = geo.vacio('pupila', (mirada[0] * 0.030, -0.022, mirada[1] * 0.03 - 0.004), e)
+        geo.esfera('iris', 1, esc=(0.046, 0.014, 0.052), mat=M['iris'], padre=pup, sub=3)
+        geo.esfera('negro', 1, esc=(0.026, 0.012, 0.030), mat=M['tinta'], padre=pup, sub=2, pos=(0, -0.006, 0))
+        geo.esfera('brillo', 1, esc=(0.012, 0.006, 0.012), mat=M['luz'], padre=pup, sub=2, pos=(0.016, -0.014, 0.02))
+        zl = 0.088 - 0.075 * parpado
+        lid = geo.esfera('parpado', 1, esc=(0.088, 0.034, 0.05), mat=M['cara'], padre=e, sub=3, pos=(0, -0.004, zl))
+        geo.tubo('pestana', [(-0.088, -0.026, zl - 0.050), (0, -0.04, zl - 0.046), (0.07, -0.032, zl - 0.040), (s * 0.118, -0.018, zl - 0.012)],
+                 [0.005, 0.011, 0.010, 0.003], M['tinta'], lados=6, padre=e)
         P['ojos'].append(dict(eje=e, pupila=pup, parpado=lid))
 
-    # cejas: una baja y plana, la otra hasta arriba
     def ceja(pts, gr):
-        return geo.tubo('ceja', [(x, _cara(x, z, 0.012), z) for x, z in pts], gr, M['pelo'], lados=8, padre=cab, plano=1.0)
-    h = 0.065 * ceja_alta
-    P['cejas'] = [ceja(((-0.195, 0.125), (-0.12, 0.118), (-0.035, 0.085)), [0.012, 0.024, 0.02]),
-                  ceja(((0.04, 0.125 + h * 0.6), (0.105, 0.15 + h), (0.165, 0.14 + h * 0.9), (0.205, 0.10 + h * 0.5)),
-                       [0.018, 0.025, 0.02, 0.008])]
-    geo.esfera('nariz', 1, esc=(0.04, 0.055, 0.05), pos=(0.012, _cara(0.01, -0.10, 0.02), -0.105), mat=M['piel'], padre=cab, sub=2)
-    # boca: una línea apretada, cargada a un lado
-    P['boca'] = geo.tubo('boca', [(x, _cara(x, z, 0.006), z) for x, z in ((-0.03, -0.195), (0.02, -0.19), (0.07, -0.192), (0.105, -0.205))],
-                         [0.004, 0.009, 0.009, 0.004], M['tinta'], lados=8, padre=cab)
+        return geo.tubo('ceja', [(x, _cara(x, z, 0.012), z) for x, z in pts], gr, M['pelo'], lados=8, padre=cab)
+    h = 0.05 * ceja_alta
+    P['cejas'] = [ceja(((-0.205, 0.075 + h), (-0.14, 0.125 + h), (-0.03, 0.10 + h * 0.4)), [0.007, 0.021, 0.024]),
+                  ceja(((0.035, 0.085), (0.125, 0.12), (0.20, 0.08)), [0.024, 0.021, 0.007])]
+    geo.esfera('nariz', 1, esc=(0.036, 0.05, 0.042), pos=(0.0, _cara(0.0, -0.10, 0.015), -0.105), mat=M['cara'], padre=cab, sub=3)
+    geo.tubo('nariz_linea', [(x, _cara(x, z, 0.05), z) for x, z in ((-0.03, -0.13), (-0.005, -0.145), (0.02, -0.135))], [0.003, 0.007, 0.003],
+             M['tinta'], lados=5, padre=cab)
+    for s in (-1, 1):
+        geo.esfera('chapa', 1, esc=(0.055, 0.012, 0.04), pos=(s * 0.165, _cara(s * 0.165, -0.115, -0.004), -0.115), mat=M['chapa'], padre=cab, sub=3,
+                   rot=(0, 0, s * 0.55))
+    bx = -0.012
+    P['boca'] = [geo.tubo('labio_a', [(bx + x, _cara(bx + x, z, 0.008), z) for x, z in ((-0.06, -0.198), (-0.02, -0.188), (0.03, -0.19), (0.06, -0.20))],
+                          [0.004, 0.012, 0.012, 0.004], M['labio'], lados=8, padre=cab),
+                 geo.tubo('labio_b', [(bx + x, _cara(bx + x, z, 0.008), z) for x, z in ((-0.045, -0.208), (0.0, -0.216), (0.045, -0.21))],
+                          [0.006, 0.015, 0.006], M['labio'], lados=8, padre=cab),
+                 geo.tubo('boca_linea', [(bx + x, _cara(bx + x, z, 0.021), z) for x, z in ((-0.062, -0.196), (0.0, -0.201), (0.065, -0.203))],
+                          [0.002, 0.004, 0.002], M['tinta'], lados=5, padre=cab)]
 
-    # ---- brazos ---------------------------------------------------------------
-    LB, LA = 0.30, 0.29
+    # ---- brazos -----------------------------------------------------------------------
+    LB, LA = 0.30, 0.34
     P['brazos'] = {}
     for s in (-1, 1):
         hom = geo.vacio('hombro', (s * 0.205, 0, 0.44), cadera)
 
         def arr_m(t, a):
             return 1 + 0.07 * math.sin(a * 4 + t * 11) * t
-        geo.tubo('manga', [(0, 0, 0.02), (0, 0, -LB * 0.5), (0, 0, -LB)], [0.088, 0.082, 0.085], M['blusa'], lados=12,
-                 padre=hom, arruga=arr_m, tapa=0.4)
+        geo.tubo('manga', [(0, 0, 0.02), (0, 0, -LB * 0.5), (0, 0, -LB * 0.85)], [0.092, 0.086, 0.088], M['blusa'], lados=12, padre=hom, arruga=arr_m, tapa=0.4)
+        geo.toro('puno', 0.082, 0.03, M['blusa'], padre=hom, pos=(0, 0, -LB * 0.85), esc=(1, 1, 1.6), seg=14)
         codo = geo.vacio('codo', (0, 0, -LB), hom)
-        geo.toro('puno', 0.078, 0.03, M['blusa'], padre=codo, pos=(0, 0, 0.015), esc=(1, 1, 1.5), seg=14)
-        geo.tubo('antebrazo', [(0, 0, 0.02), (0, 0, -LA * 0.5), (0, 0, -LA)], [0.062, 0.056, 0.046], M['piel'], lados=10, padre=codo)
-        mano = geo.vacio('mano', (0, 0, -LA), codo)
-        P['brazos'][s] = dict(hombro=hom, codo=codo, mano=mano)
+        geo.esfera('codo_p', 0.062, mat=M['piel'], padre=codo, sub=2)
+        geo.tubo('antebrazo', [(0, 0, 0.0), (0, 0, -LA * 0.5), (0, 0, -LA)], [0.06, 0.056, 0.045], M['piel'], lados=10, padre=codo)
+        P['brazos'][s] = dict(hombro=hom, codo=codo)
 
-    # brazo con el celular (lado -x)
+    # brazo sobre el escritorio (lado -x)
     b = P['brazos'][-1]
-    W = lambda p: raiz.matrix_world @ Vector(p)
-    muneca = (-0.235, -0.20, 1.215)
-    geo.apuntar(b['hombro'], W((-0.335, -0.03, 0.985)))
+    muneca = (-0.02, -0.50, 0.855)
+    geo.apuntar(b['hombro'], W((-0.36, -0.20, 0.835)))
     geo.apuntar(b['codo'], W(muneca))
-    m = geo.vacio('mano_celular', muneca, raiz, rot=(0.12, 0.10, -0.22))     # la mano se posa aparte del brazo
+    m = geo.vacio('mano_mesa', muneca, raiz, rot=(0, 0, -1.25))
+    geo.esfera('palma', 1, esc=(0.075, 0.09, 0.035), pos=(0, -0.07, 0.0), mat=M['piel'], padre=m, sub=3)
+    for i in range(4):
+        geo.tubo('dedo', [(-0.05 + i * 0.033, -0.13, 0.0), (-0.055 + i * 0.037, -0.20 - 0.02 * (i in (1, 2)), -0.005), (-0.058 + i * 0.039, -0.245 - 0.025 * (i in (1, 2)), -0.02)],
+                 [0.02, 0.019, 0.015], M['piel'], lados=8, padre=m)
+    geo.tubo('pulgar', [(0.06, -0.05, 0.0), (0.10, -0.10, -0.005), (0.105, -0.15, -0.015)], [0.022, 0.02, 0.016], M['piel'], lados=8, padre=m)
     b['mano'] = m
-    cel = geo.vacio('celular', (0.02, -0.012, 0.185), m, rot=(-0.12, 0.0, 0.08))
-    geo.caja('funda', (0.155, 0.024, 0.30), (0, 0, 0), M['funda'], padre=cel, bisel=0.016)
-    geo.caja('pantalla', (0.135, 0.006, 0.275), (0, 0.013, 0), M['cel'], padre=cel)
-    geo.caja('isla', (0.06, 0.012, 0.085), (-0.032, -0.014, 0.085), M['cel'], padre=cel, bisel=0.008)
-    geo.esfera('dorso', 1, esc=(0.072, 0.04, 0.08), pos=(-0.005, -0.04, 0.055), mat=M['piel'], padre=m, sub=3)
-    for i in range(4):                      # dedos abrazando el celular
-        z = 0.035 + i * 0.037
-        geo.tubo('dedo', [(-0.03, -0.055, z), (0.05, -0.054, z + 0.006), (0.108, -0.032, z + 0.008), (0.105, 0.0, z + 0.008)],
-                 [0.020, 0.021, 0.019, 0.016], M['piel'], lados=8, padre=m)
-    geo.tubo('pulgar', [(-0.04, -0.04, 0.05), (-0.072, -0.025, 0.11), (-0.062, -0.0, 0.165)], [0.024, 0.023, 0.018], M['piel'], lados=8, padre=m)
-    P['celular'] = cel
 
-    # brazo en jarra (lado +x)
+    # brazo con el celular en la oreja (lado +x)
     b = P['brazos'][1]
-    geo.apuntar(b['hombro'], W((0.45, 0.07, 1.03)))
-    geo.apuntar(b['codo'], W((0.235, -0.04, 0.83)))
-    m = b['mano']
-    geo.esfera('puno_mano', 1, esc=(0.075, 0.07, 0.065), pos=(0, 0, -0.045), mat=M['piel'], padre=m, sub=3)
-    geo.tubo('pulgar_j', [(-0.03, -0.05, -0.02), (-0.075, -0.06, -0.05), (-0.09, -0.045, -0.09)], [0.022, 0.021, 0.016], M['piel'], lados=8, padre=m)
+    import bpy
+    bpy.context.view_layer.update()
+    oreja = raiz.matrix_world.inverted() @ (cab.matrix_world @ Vector((0.30, -0.02, -0.03)))
+    muneca = (oreja.x + 0.07, oreja.y + 0.02, oreja.z - 0.19)
+    geo.apuntar(b['hombro'], W((0.43, -0.20, 0.98)))
+    geo.apuntar(b['codo'], W(muneca))
+    m = geo.vacio('mano_celular', oreja, raiz, rot=(0.25, 0.25, giro_cabeza))
+    cel = geo.vacio('celular', (0.0, 0.0, 0.03), m, rot=(0.0, 0.0, 0.0))
+    geo.caja('cel', (0.028, 0.16, 0.32), (0, 0, 0), M['cel'], padre=cel, bisel=0.012)
+    geo.caja('isla', (0.012, 0.06, 0.08), (0.016, 0.03, 0.09), M['tinta'], padre=cel, bisel=0.005)
+    geo.esfera('dorso', 1, esc=(0.04, 0.075, 0.085), pos=(0.045, 0.0, -0.10), mat=M['piel'], padre=m, sub=3)
+    for i in range(4):
+        y = 0.055 - i * 0.037
+        geo.tubo('dedo', [(0.05, y, -0.07), (0.04, y - 0.005, 0.0), (0.028, y - 0.012, 0.055 + 0.012 * (i in (1, 2)))], [0.02, 0.019, 0.015], M['piel'], lados=8, padre=m)
+    geo.tubo('pulgar', [(0.03, 0.07, -0.11), (0.0, 0.10, -0.06), (-0.012, 0.095, 0.0)], [0.022, 0.02, 0.016], M['piel'], lados=8, padre=m)
+    b['mano'] = m
+    P['celular'] = cel
     return P

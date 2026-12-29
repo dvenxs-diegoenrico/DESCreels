@@ -31,7 +31,7 @@ def _borde_max(a, r=1):
 
 def acabar(p, pose=0, fondo=(0.957, 0.945, 0.918), sombra=(0.36, 0.24, 0.62),
            luz_alta=0.44, luz_baja=0.22, trazo=1.0, punto=13.0, desfase=0.8, grano=1.0,
-           rosa=(0.894, 0.0, 0.486), semilla=7):
+           rosa=(0.894, 0.0, 0.486), semilla=7, calido=0.0, mancha=0.0):
     """p: pases. Devuelve imagen RGB uint8."""
     H, W = p['luz'].shape
     k = W / 1080.0                      # todo el trazo se mide para 1080 de ancho
@@ -42,6 +42,10 @@ def acabar(p, pose=0, fondo=(0.957, 0.945, 0.918), sombra=(0.36, 0.24, 0.62),
     col = np.clip(p['col'], 0, 1)
     ident, brillo, plano = p['aux'][..., 0], np.clip(p['aux'][..., 1], 0, 1), p['aux'][..., 2]
     col = col * alfa[..., None] + np.array(fondo, np.float32) * (1 - alfa[..., None])
+
+    if mancha:                      # textura pintada: manchas suaves y motas sobre el color
+        mo = (_ruido((H, W), 60 * k, rng_fijo, 3) - 0.5) * 0.16 + (_ruido((H, W), 5 * k, rng_fijo) - 0.5) * 0.10
+        col = np.clip(col * (1 + mancha * mo[..., None] * (1 - plano[..., None] * 0.5)), 0, 1)
 
     # ---- 1. Luz en pasos -------------------------------------------------
     luz = ndi.gaussian_filter(p['luz'], 1.1 * k)
@@ -66,6 +70,11 @@ def acabar(p, pose=0, fondo=(0.957, 0.945, 0.918), sombra=(0.36, 0.24, 0.62),
     tinte = np.array(sombra, np.float32)
     col_sombra = col * (0.38 + 0.62 * tinte) * 0.92
     img = col * (1 - cobertura[..., None]) + col_sombra * cobertura[..., None]
+    if calido:                      # sol de la tarde: lo iluminado se entibia, y un paso más claro donde pega de lleno
+        tib = np.array((1.03, 0.955, 0.83), np.float32)
+        img = img * (1 - calido * (1 - cobertura[..., None]) * (1 - tib))
+        pleno = _paso(luz + borde_mano, 0.80, 0.83) * (1 - np.clip(plano + brillo, 0, 1))
+        img = img + calido * 0.5 * pleno[..., None] * (1 - img) * np.array((0.42, 0.34, 0.16), np.float32)
     # segundo paso: puntos más oscuros dentro de la sombra plena
     u2, v2 = u + 0.5, v + 0.5
     d2 = np.hypot(u2 - np.round(u2), v2 - np.round(v2))
