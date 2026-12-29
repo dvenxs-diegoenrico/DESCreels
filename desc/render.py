@@ -1,0 +1,87 @@
+"""Escena, cámara, luz y pases de render. Todo sale a un EXR que lee tinta.py."""
+import bpy, math, os
+import numpy as np
+import OpenEXR
+from mathutils import Vector
+
+
+def nueva(ancho=1080, alto=1920, muestras=32, ambiente=0.22):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = bpy.context.scene
+    r = s.render
+    r.engine = 'CYCLES'
+    s.cycles.device = 'CPU'
+    s.cycles.samples = muestras
+    s.cycles.use_denoising = False
+    s.cycles.use_adaptive_sampling = False
+    s.cycles.max_bounces = 1
+    r.resolution_x, r.resolution_y, r.resolution_percentage = ancho, alto, 100
+    r.film_transparent = True
+    s.view_settings.view_transform = 'Standard'
+    vl = s.view_layers[0]
+    vl.use_pass_z = True
+    vl.use_pass_normal = True
+    for n in ('col', 'aux'):
+        a = vl.aovs.add()
+        a.name, a.type = n, 'COLOR'
+    w = bpy.data.worlds.new('mundo')
+    w.use_nodes = True
+    bg = w.node_tree.nodes['Background']
+    bg.inputs[0].default_value = (1, 1, 1, 1)
+    bg.inputs[1].default_value = ambiente
+    s.world = w
+    ims = r.image_settings
+    ims.media_type = 'MULTI_LAYER_IMAGE'
+    ims.file_format = 'OPEN_EXR_MULTILAYER'
+    ims.color_depth = '32'
+    return s
+
+
+def camara(pos, mira, lente=50):
+    cd = bpy.data.cameras.new('cam')
+    cd.lens = lente
+    ob = bpy.data.objects.new('cam', cd)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = pos
+    d = Vector(mira) - Vector(pos)
+    ob.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    bpy.context.scene.camera = ob
+    return ob
+
+
+def sol(direccion=(0.5, 0.6, -1), fuerza=3.2, angulo=2.0):
+    ld = bpy.data.lights.new('sol', 'SUN')
+    ld.energy = fuerza
+    ld.angle = math.radians(angulo)
+    ob = bpy.data.objects.new('sol', ld)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.rotation_euler = Vector(direccion).to_track_quat('-Z', 'Y').to_euler()
+    return ob
+
+
+def render(ruta_exr):
+    """Renderiza y devuelve los pases como arreglos de numpy."""
+    s = bpy.context.scene
+    s.render.filepath = ruta_exr
+    bpy.ops.render.render(write_still=True)
+    return leer(ruta_exr)
+
+
+def leer(ruta_exr):
+    f = OpenEXR.File(ruta_exr, separate_channels=True)
+    ch = {}
+    for p in f.parts:
+        ch.update(p.channels)
+
+    def c(n):
+        return np.asarray(ch['ViewLayer.' + n].pixels, dtype=np.float32)
+
+    comb = np.stack([c('Combined.R'), c('Combined.G'), c('Combined.B')], -1)
+    return dict(
+        luz=comb.mean(-1),
+        alfa=c('Combined.A'),
+        col=np.stack([c('col.R'), c('col.G'), c('col.B')], -1),
+        aux=np.stack([c('aux.R'), c('aux.G'), c('aux.B')], -1),
+        normal=np.stack([c('Normal.X'), c('Normal.Y'), c('Normal.Z')], -1),
+        z=c('Depth.Z'),
+    )
