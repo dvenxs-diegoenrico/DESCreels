@@ -31,7 +31,7 @@ def _borde_max(a, r=1):
 
 def acabar(p, pose=0, fondo=(0.957, 0.945, 0.918), sombra=(0.36, 0.24, 0.62),
            luz_alta=0.44, luz_baja=0.22, trazo=1.0, punto=13.0, desfase=0.8, grano=1.0,
-           rosa=(0.894, 0.0, 0.486), semilla=7, calido=0.0, mancha=0.0):
+           rosa=(0.894, 0.0, 0.486), semilla=7, calido=0.0, mancha=0.0, pliegue=0.24, pleno=0.80):
     """p: pases. Devuelve imagen RGB uint8."""
     H, W = p['luz'].shape
     k = W / 1080.0                      # todo el trazo se mide para 1080 de ancho
@@ -73,8 +73,8 @@ def acabar(p, pose=0, fondo=(0.957, 0.945, 0.918), sombra=(0.36, 0.24, 0.62),
     if calido:                      # sol de la tarde: lo iluminado se entibia, y un paso más claro donde pega de lleno
         tib = np.array((1.03, 0.955, 0.83), np.float32)
         img = img * (1 - calido * (1 - cobertura[..., None]) * (1 - tib))
-        pleno = _paso(luz + borde_mano, 0.80, 0.83) * (1 - np.clip(plano + brillo, 0, 1))
-        img = img + calido * 0.5 * pleno[..., None] * (1 - img) * np.array((0.42, 0.34, 0.16), np.float32)
+        pleno = _paso(luz + borde_mano, pleno, pleno + 0.03) * (1 - np.clip(plano + brillo, 0, 1))
+        img = img + calido * pleno[..., None] * (1 - img) * np.array((0.50, 0.40, 0.14), np.float32)
     # segundo paso: puntos más oscuros dentro de la sombra plena
     u2, v2 = u + 0.5, v + 0.5
     d2 = np.hypot(u2 - np.round(u2), v2 - np.round(v2))
@@ -107,7 +107,7 @@ def acabar(p, pose=0, fondo=(0.957, 0.945, 0.918), sombra=(0.36, 0.24, 0.62),
         dn = np.maximum(dn, 1 - (n * np.roll(n, sh, axis=ax)).sum(-1))
     dn[0, :] = 0
     dn[:, 0] = 0
-    e_plie = (dn > 0.24) & (alfa > 0.5) & ~e_sil
+    e_plie = (dn > pliegue) & (alfa > 0.5) & ~e_sil
 
     def linea(e, grueso, vario, escala):
         dist = ndi.distance_transform_edt(~e)

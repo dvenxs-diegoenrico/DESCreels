@@ -202,25 +202,32 @@ from mathutils import kdtree
 from mathutils.bvhtree import BVHTree
 
 
-def arrugar(bm, celdas, pend, salto, rnd):
-    """Cada celda se vuelve un plano inclinado distinto: facetas grandes con dobleces duros."""
+def arrugar(bm, celdas, pend, salto, rnd, tope=0.2):
+    """Cada celda se aplasta contra un plano inclinado distinto: facetas planas con dobleces duros."""
     bm.normal_update()
     vs = bm.verts[:]
-    sem = [rnd.choice(vs).co.copy() for _ in range(celdas)]
+    sem = [rnd.choice(vs) for _ in range(celdas)]
     kd = kdtree.KDTree(celdas)
-    for i, s in enumerate(sem):
-        kd.insert(s, i)
+    planos = []
+    for i, sv in enumerate(sem):
+        kd.insert(sv.co, i)
+        n = (sv.normal + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * pend).normalized()
+        planos.append((sv.co + sv.normal * rnd.uniform(-salto, salto), n))
     kd.balance()
-    grad = [Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * pend for _ in sem]
-    off = [rnd.uniform(-salto, salto) for _ in sem]
+    nuevos = []
     for v in vs:
         _, i, _ = kd.find(v.co)
-        v.co += v.normal * (grad[i].dot(v.co - sem[i]) + off[i])
+        p0, n = planos[i]
+        den = max(0.35, n.dot(v.normal))
+        t = max(-tope, min(tope, n.dot(p0 - v.co) / den))
+        nuevos.append(v.co + v.normal * t)
+    for v, c in zip(vs, nuevos):
+        v.co = c
     bm.normal_update()
 
 
 def bloque(nombre, dims, mat=None, pos=(0, 0, 0), rot=(0, 0, 0), padre=None, caja=0.55, celdas=12,
-           pend=0.32, salto=0.03, semilla=0, sub=3, cono=0.0, T=3.2, f=None, piso=None):
+           pend=0.32, salto=0.03, semilla=0, sub=4, cono=0.0, T=3.2, f=None, piso=None):
     """Bloque de papel arrugado. caja<1 lo hace más cuadrado. cono lo adelgaza hacia +Z.
     Devuelve (objeto, árbol) para poder pegarle cosas encima."""
     rnd = random.Random(semilla * 7 + 1)
@@ -235,7 +242,7 @@ def bloque(nombre, dims, mat=None, pos=(0, 0, 0), rot=(0, 0, 0), padre=None, caj
             co = f(co)
         v.co = co
         lisos[v.index] = co.copy()
-    arrugar(bm, celdas, pend, salto * min(dims), rnd)
+    arrugar(bm, celdas, pend, salto * min(dims), rnd, tope=0.22 * min(dims))
     if piso is not None:
         for v in bm.verts:
             v.co.z = max(v.co.z, piso)

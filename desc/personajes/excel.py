@@ -54,12 +54,12 @@ def construir(carpeta_tex, pos=(0, 0, 0), giro=0.0, escala=1.0, parpado=0.5, mir
     raiz = geo.vacio('excel', pos, rot=(0, 0, giro))
     raiz.scale = (escala,) * 3
     P = dict(raiz=raiz, papel=papel)
-    B = lambda *a, **k: geo.bloque(*a, mat=papel, padre=raiz, T=T, **{'caja': 0.47, 'salto': 0.06, **k})
-    Mi = lambda n, a, b, g, **k: geo.miembro(n, a, b, g, papel, padre=raiz, T=T, **{'pend': 0.6, 'caja': 0.5, 'salto': 0.06, **k})
+    B = lambda *a, **k: geo.bloque(*a, mat=papel, padre=raiz, T=T, **{'caja': 0.47, 'salto': 0.05, **k})
+    Mi = lambda n, a, b, g, **k: geo.miembro(n, a, b, g, papel, padre=raiz, T=T, **{'pend': 0.5, 'caja': 0.5, 'salto': 0.05, **k})
 
     # ---- cuerpo ---------------------------------------------------------------
-    torso = B('excel_torso', (2.5, 1.9, 2.6), pos=(0.0, 0.25, 1.25), rot=(-0.10, 0.06, 0), cono=0.22, celdas=22, pend=0.66, semilla=1, piso=-1.25)
-    hombros = B('excel_hombros', (2.7, 1.5, 1.0), pos=(0.02, 0.15, 2.25), rot=(-0.15, 0.10, 0), celdas=10, pend=0.6, semilla=2, caja=0.5)
+    torso = B('excel_torso', (2.5, 1.9, 2.6), pos=(0.0, 0.25, 1.25), rot=(-0.10, 0.06, 0), cono=0.22, celdas=26, pend=0.5, semilla=1, piso=-1.25)
+    hombros = B('excel_hombros', (2.7, 1.5, 1.0), pos=(0.02, 0.15, 2.25), rot=(-0.15, 0.10, 0), celdas=12, pend=0.5, semilla=2, caja=0.5)
     # piernas: una rodilla arriba, la otra tirada
     Mi('excel_muslo_a', (-0.55, 0.0, 0.55), (-1.15, -1.05, 1.0), (1.0, 0.9), celdas=8, semilla=3)
     Mi('excel_espinilla_a', (-1.15, -1.10, 1.0), (-0.95, -1.75, 0.3), (0.85, 0.8), celdas=7, semilla=4)

@@ -89,6 +89,20 @@ def construir(pos=(0, 0, 0), giro=0.0, escala=1.0, giro_cabeza=-0.55, ceja_alta=
     for pts in (((0.10, -0.17, 0.29), (0.20, -0.10, 0.25), (0.275, 0.0, 0.16)), ((-0.05, -0.19, 0.30), (-0.16, -0.13, 0.27), (-0.25, -0.03, 0.18)),
                 ((-0.06, 0.03, 0.50), (0.02, -0.02, 0.535), (0.11, 0.02, 0.50))):
         geo.tubo('brillo_pelo', pts, [0.004, 0.012, 0.004], M['mecha'], lados=5, padre=cab, pos=(0, -0.035, 0.035))
+    # rizos sueltos y chongo despeinado
+    def rizo(p0, largo, amp, fase, gr=0.024, n=6, dy=0.0):
+        pts = [(p0[0] + amp * math.sin(fase + i * 1.5) + 0.01 * i * (1 if p0[0] > 0 else -1), p0[1] + dy * i, p0[2] - largo * i / (n - 1)) for i in range(n)]
+        geo.tubo('rizo', pts, [gr] * (n - 1) + [0.004], M['pelo'], lados=7, padre=cab)
+    rizo((0.275, -0.07, 0.10), 0.36, 0.030, 0.0)
+    rizo((0.285, 0.02, 0.08), 0.42, 0.035, 1.2, 0.028)
+    rizo((-0.270, -0.08, 0.10), 0.34, 0.030, 2.0)
+    rizo((-0.285, 0.02, 0.06), 0.40, 0.035, 0.6, 0.028)
+    rizo((-0.10, -0.235, 0.215), 0.17, 0.022, 1.0, 0.017, 5, -0.004)
+    rizo((0.13, -0.215, 0.235), 0.13, 0.020, 2.5, 0.015, 5, -0.004)
+    for i in range(7):
+        a = i * 0.9
+        geo.toro('vuelta', 0.085 + 0.02 * (i % 3), 0.026, M['pelo'], pos=(0.02 + 0.05 * math.cos(a), 0.13 + 0.03 * math.sin(a * 1.7), 0.40 + 0.04 * math.sin(a)),
+                 rot=(0.9 * math.sin(a * 2.1), 0.9 * math.cos(a * 1.3), a), padre=cab, seg=14, lados=6)
     for s in (-1, 1):
         geo.esfera('oreja', 1, esc=(0.035, 0.045, 0.065), pos=(s * 0.262, 0.03, -0.03), mat=M['piel'], padre=cab, sub=2)
         geo.toro('arete', 0.045, 0.011, M['oro'], pos=(s * 0.275, 0.02, -0.14), rot=(math.pi / 2, 0, math.pi / 2 + 0.3), padre=cab, seg=16, lados=6)

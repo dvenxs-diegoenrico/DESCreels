@@ -21,17 +21,18 @@ K = 1.22
 oficina.silla((ANA[0], ANA[1] + 0.05, 0), giro=0.25, escala=K)
 vendedora.construir(pos=ANA, giro=0.22, escala=K)
 oficina.escritorio(M, pos=(ANA[0] + 0.55, ANA[1] - 0.74, 0), ancho=2.3, alto=0.97)
-oficina.bote_basura((-1.55, -3.75, 0), escala=0.8)
-excel.bolas(E_['papel'], [(-1.65, -3.75, 0.82), (-1.4, -3.85, 0.84), (-1.52, -3.65, 0.92), (-0.75, -3.55, 0.14)])
+oficina.bote_basura((-0.78, -4.55, 0), escala=0.62)
+excel.bolas(E_['papel'], [(-0.86, -4.55, 0.66), (-0.66, -4.62, 0.67), (-0.76, -4.45, 0.74), (-0.1, -3.9, 0.14)])
 if cam == 'todo':
-    render.camara((0.15, -7.4, 1.95), (0.1, 0, 1.45), lente=35)
+    render.camara((0.05, -7.4, 1.95), (0.0, 0, 1.45), lente=35)
 elif cam == 'ella':
     render.camara((0.5, -6.3, 1.6), (ANA[0], ANA[1], 1.45), lente=50)
 else:
     render.camara((-0.6, -5.5, 3.2), (-1.0, 0, 3.3), lente=50)
-render.sol((0.42, 0.85, -0.50), fuerza=3.3)
+render.sol((0.42, 0.85, -0.50), fuerza=2.5)
+render.luz_ventana()
 p = render.render(os.path.join(TMP, 'paso1.exr'))
-img = tinta.acabar(p, pose=0, calido=1.0, mancha=1.0, sombra=(0.58, 0.32, 0.46))
+img = tinta.acabar(p, pose=0, calido=1.0, mancha=1.5, sombra=(0.58, 0.32, 0.46), luz_alta=0.38, luz_baja=0.19, pliegue=0.11, pleno=0.98)
 nombre = 'paso1_excel_y_ana.png' if esc >= 1 and cam == 'todo' else 'prueba_%s.png' % cam
 tinta.guardar(img, os.path.join(SAL if esc >= 1 and cam == 'todo' else TMP, nombre))
 print('listo', nombre)

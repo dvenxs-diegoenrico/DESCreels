@@ -85,3 +85,28 @@ def leer(ruta_exr):
         normal=np.stack([c('Normal.X'), c('Normal.Y'), c('Normal.Z')], -1),
         z=c('Depth.Z'),
     )
+
+
+def luz_ventana(pos=(-7.0, -2.0, 6.5), mira=(-0.9, -3.0, 0.3), fuerza=4200, cono=26, col=3, fil=4):
+    """Foco que hace de ventana fuera de cuadro: deja parches de luz con la sombra de los barrotes."""
+    import bpy, math
+    from . import geo
+    from mathutils import Vector
+    ld = bpy.data.lights.new('ventana', 'SPOT')
+    ld.energy, ld.spot_size, ld.spot_blend, ld.shadow_soft_size = fuerza, math.radians(cono), 0.0, 0.02
+    ob = bpy.data.objects.new('ventana', ld)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = pos
+    d = (Vector(mira) - Vector(pos)).normalized()
+    ob.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    r = geo.vacio('gobo', Vector(pos) + d * 2.0, rot=d.to_track_quat('Z', 'Y').to_euler())
+    an, al = 0.60, 0.80
+    piezas = [geo.caja('g', (3, 1, 0.01), (0, al / 2 + 0.5, 0), padre=r), geo.caja('g', (3, 1, 0.01), (0, -al / 2 - 0.5, 0), padre=r),
+              geo.caja('g', (1, al, 0.01), (an / 2 + 0.5, 0, 0), padre=r), geo.caja('g', (1, al, 0.01), (-an / 2 - 0.5, 0, 0), padre=r)]
+    for i in range(1, col):
+        piezas.append(geo.caja('g', (0.045, al, 0.01), (-an / 2 + an * i / col, 0, 0), padre=r))
+    for j in range(1, fil):
+        piezas.append(geo.caja('g', (an, 0.045, 0.01), (0, -al / 2 + al * j / fil, 0), padre=r))
+    for o in piezas:
+        o.visible_camera = False
+    return ob
