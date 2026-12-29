@@ -28,7 +28,7 @@ python3 guion1/toma1.py 0.5    # prueba rápida a mitad de tamaño
 
 ## Estado de "Guion 1, versión 2: El Excel"
 
-1. Cuadro fijo del Excel con Ana (`salidas/guion1/toma1.png`, se hace con `guion1/toma1.py`): en revisión.
-2. Un cuadro fijo por toma: pendiente.
+1. Cuadro fijo del Excel con Ana: aprobado.
+2. Un cuadro fijo por toma (`salidas/guion1/toma*.png`, juntos en `paso2_hoja.png`): en revisión. Cada toma tiene su archivo en `guion1/`.
 3. Borrador en baja resolución con tiempos y voz: pendiente.
 4. Render final: pendiente.

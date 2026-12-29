@@ -43,3 +43,17 @@ def traer(nombre, pos=(0, 0, 0), alto=1.0, giro=0.0, brilla=False):
     o.location, o.scale, o.rotation_euler = pos, (alto,) * 3, (0, 0, giro)
     o.data.materials.append(material(nombre, brilla))
     return o
+
+
+def gesto(o, mov):
+    """Mueve zonas de la malla; la pintura viaja con ella. mov: (x, z, dx, dz, radio) en coordenadas del modelo, solo al frente."""
+    import numpy as np
+    n = len(o.data.vertices); V = np.empty(n * 3, np.float32); o.data.vertices.foreach_get('co', V); V = V.reshape(-1, 3); B = V.copy()
+    for x, z, dx, dz, r in mov:
+        r = r if hasattr(r, '__len__') else (r, r)
+        cerca = ((B[:, 0] - x) / r[0]) ** 2 + ((B[:, 2] - z) / r[1]) ** 2
+        zona = cerca < 1
+        if not zona.any(): continue
+        fondo = B[zona, 1].min() + .13; w = np.exp(-cerca * 1.6) * (B[:, 1] < fondo) * np.clip((4 - cerca) / 3, 0, 1)
+        V[:, 0] += dx * w; V[:, 2] += dz * w
+    o.data.vertices.foreach_set('co', V.ravel()); o.data.update()

@@ -54,7 +54,7 @@ V, N = vistaV(V), vistaV(N); T = np.empty(len(o.data.polygons) * 3, np.int32); o
 arb = BVHTree.FromPolygons(V.tolist(), T.reshape(-1, 3).tolist()); ojo = np.array([0, -1 / max(p[2], .02), 0]); D = ojo - V; D /= np.linalg.norm(D, axis=1)[:, None]
 fr = (N * D).sum(1); libre = np.zeros(len(V), bool)
 for q in np.where(fr > .1)[0]: libre[q] = arb.ray_cast(Vector(V[q] + D[q] * .006 + N[q] * .002), Vector(D[q]))[0] is None
-im = cv2.imread(base + '_rgba.png', cv2.IMREAD_UNCHANGED).astype(np.float32); S = im.shape[0]; al = cv2.erode((im[..., 3] > 200).astype(np.uint8), np.ones((5, 5)))
+im = cv2.imread(base + '_rgba.png', cv2.IMREAD_UNCHANGED).astype(np.float32); S = im.shape[0]; al = cv2.erode((im[..., 3] > 200).astype(np.uint8), np.ones((11, 11)))
 en = lambda A: A[np.clip((iv * S).astype(int), 0, S - 1), np.clip((iu * S).astype(int), 0, S - 1)]
 ok = libre & (en(al) > 0)
 from scipy.ndimage import map_coordinates as mc
