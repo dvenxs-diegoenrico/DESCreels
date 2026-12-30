@@ -33,7 +33,7 @@ def _mano(P, c, d):
     return smin(m, tubo(P, (c + l * .12, c + d * .2 + l * .24, c + d * .33 + l * .22), (.06, .055, .04)), .02)
 
 
-def construir(tex, celular=True):
+def construir(tex, celular=True, vib=1):
     rnd = random.Random(4)
     geo.caja('pared', (30, .2, 16), (0, 3.2, 5), mat('pared', '#F2B24C')).visible_shadow = False
     geo.caja('franja', (30, .06, 2.2), (0, 3.08, .2), mat('franja', '#1F8A83')); geo.caja('mold', (30, .1, .10), (0, 3.05, 1.32), mat('mold', '#125E5C'))
@@ -67,12 +67,12 @@ def construir(tex, celular=True):
     geo.tubo('vaso', [(.98, -2.35, 0), (.98, -2.35, .55)], [.15, .19], mat('jamaica', '#B4163F'), lados=20, tapa=.01); geo.toro('bv', .19, .02, lo, pos=(.98, -2.35, .55), seg=24, lados=6)
     _brazo('fam1', ((-2.5, -1.3, .45), (-2.0, -1.0, .52), (-1.75, -.80, .62)), '#B87042', '#FF9A1F'); _brazo('fam2', ((2.45, -.55, .38), (2.05, -.80, .40), (1.78, -.98, .38)), '#E0A074', '#6A3FA0')
     if celular:
-        c = geo.vacio('cel', (.0, -.98, .14), rot=(.10, -.07, .13)); c.scale = (.80,) * 3; geo.caja('cuerpo', (.62, 1.16, .09), (0, 0, 0), mat('cel', '#15101C'), padre=c, bisel=.045)
+        c = geo.vacio('cel', (.0, -.98, .14), rot=(.10, -.07, .13 + (.07 if vib else -.03))); c.scale = (.80,) * 3; geo.caja('cuerpo', (.62, 1.16, .09), (0, 0, 0), mat('cel', '#15101C'), padre=c, bisel=.045)
         geo.caja('pant', (.54, 1.06, .012), (0, 0, .047), mat('pant', '#2B1C5A', plano=1.), padre=c)
         for i, (w, y) in enumerate(((.46, .30), (.46, .06), (.36, -.18))):
             geo.caja('msg', (w, .17, .012), (-.02 - (.46 - w) / 2, y, .056), mat('msg%d' % i, '#F5F2EC' if i else '#FF2D95', plano=1.), padre=c, bisel=.005)
             for k in range(2): geo.caja('ren', (w * (.72 - .2 * k), .026, .006), (-.03 - (.46 - w) / 2 - w * .1 * k, y + .035 - .06 * k, .064), mat('ren', '#15101C'), padre=c)
         tr = mat('vib', '#0A0A0A', linea=1.0)
-        for s in (-1, 1):
+        for s in ((-1, 1) if vib else ()):
             for k in range(3):
                 R = .58 + k * .16; geo.tubo('vibra', [(s * (R * math.cos(a)), 1.25 * R * math.sin(a), .02) for a in (-.55, -.2, .2, .55)], [.012, .034 - .006 * k, .034 - .006 * k, .012], tr, lados=6, padre=c)

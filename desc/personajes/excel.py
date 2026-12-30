@@ -15,6 +15,8 @@ def textura(carpeta, semilla=3):
     """Papel cuadriculado con manchas y celdas rosas. Devuelve (color, brillo)."""
     os.makedirs(carpeta, exist_ok=True)
     rc, rb = os.path.join(carpeta, 'excel_col.png'), os.path.join(carpeta, 'excel_brillo.png')
+    if os.path.exists(rc) and os.path.exists(rb):
+        return rc, rb
     S = 2080
     rnd = random.Random(semilla)
     rng = np.random.default_rng(semilla)

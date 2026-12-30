@@ -29,6 +29,6 @@ python3 guion1/toma1.py 0.5    # prueba rápida a mitad de tamaño
 ## Estado de "Guion 1, versión 2: El Excel"
 
 1. Cuadro fijo del Excel con Ana: aprobado.
-2. Un cuadro fijo por toma (`salidas/guion1/toma*.png`, juntos en `paso2_hoja.png`): en revisión. Cada toma tiene su archivo en `guion1/`.
-3. Borrador en baja resolución con tiempos y voz: pendiente.
+2. Un cuadro fijo por toma: aprobado.
+3. Borrador de 25 s en baja resolución con tiempos y voz (`salidas/guion1/excel_borrador_vozA.mp4` y `vozB`): en revisión. Se hace con `guion1/borrador.py`; las voces de prueba con `guion1/voz/hacer.py`.
 4. Render final: pendiente.
