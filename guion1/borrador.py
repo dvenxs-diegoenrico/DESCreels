@@ -112,10 +112,10 @@ def video(voz):
         w, h = W / z, H / z; x0 = min(max(cx * W - w / 2, 0), W - w); y0 = min(max(cy * H - h / 2, 0), H - h)
         im = im.resize((W, H), Image.BICUBIC, box=(x0, y0, x0 + w, y0 + h)); encima(im, f); im.save(os.path.join(C, '%04d.png' % f))
     for v in voz:
-        sal = os.path.join(RAIZ, 'salidas/guion1', 'excel_%s_voz%s.mp4' % ('borrador' if ESC < 1 else 'final', v))
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', str(FPS), '-i', os.path.join(C, '%04d.png'), '-i', os.path.join(RAIZ, 'guion1/voz/voz_%s.wav' % v), '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
-                        '-crf', '20' if ESC < 1 else '16', '-preset', 'medium', '-c:a', 'aac', '-b:a', '160k', '-t', str(DUR), '-movflags', '+faststart', sal]); print('listo', sal)
-
+        sal = os.path.join(RAIZ, 'salidas/guion1', 'excel_%s_%s.mp4' % ('borrador' if ESC < 1 else 'final', 'sin_voz' if v == 'mudo' else 'voz' + v))
+        audio = [] if v == 'mudo' else ['-i', os.path.join(RAIZ, 'guion1/voz/voz_%s.wav' % v)]
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', str(FPS), '-i', os.path.join(C, '%04d.png')] + audio + ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20' if ESC < 1 else '16', '-preset', 'slow']
+                       + ([] if v == 'mudo' else ['-c:a', 'aac', '-b:a', '160k']) + ['-t', str(DUR), '-movflags', '+faststart', sal]); print('listo', sal)
 
 if __name__ == '__main__':
     a = sys.argv[1:]
