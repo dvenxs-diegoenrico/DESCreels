@@ -31,4 +31,4 @@ python3 guion1/toma1.py 0.5    # prueba rápida a mitad de tamaño
 1. Cuadro fijo del Excel con Ana: aprobado.
 2. Un cuadro fijo por toma: aprobado.
 3. Borrador de 25 s en baja resolución con tiempos y voz (`salidas/guion1/excel_borrador_vozA.mp4` y `vozB`): en revisión. Se hace con `guion1/borrador.py`; las voces de prueba con `guion1/voz/hacer.py`.
-4. Render final: pendiente.
+4. Render final 1080x1920, H.264, 25 s, sin voz (`salidas/guion1/excel_final_sin_voz.mp4`): entregado. Se hace con `python3 guion1/borrador.py poses 3 i 1` (i = 0, 1, 2) y luego `python3 guion1/borrador.py video 1 mudo`.
